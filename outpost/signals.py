@@ -1,20 +1,25 @@
 """Decode messages and check call signs."""
+import re
+
+LETTERS = 26
+CALL_SIGN = re.compile(r"[A-Z]{2}-\d+")
+
+
+def _shift_letter(letter, amount):
+    if not (letter.isascii() and letter.isalpha()):
+        return letter
+    start = ord("A") if letter.isupper() else ord("a")
+    return chr((ord(letter) - start + amount) % LETTERS + start)
 
 
 def shift(text, amount):
     """Move each letter along the alphabet, wrapping round at the end."""
-    result = ""
-    for letter in text:
-        if letter.isalpha() and letter.isascii():
-            start = ord("A") if letter.isupper() else ord("a")
-            letter = chr((ord(letter) - start + amount) % 26 + start)
-        result += letter
-    return result
+    return "".join(_shift_letter(letter, amount) for letter in text)
 
 
 def crack(secret, known_word):
     """Try all 26 shifts and return (shift, message) for the one that fits."""
-    for amount in range(26):
+    for amount in range(LETTERS):
         guess = shift(secret, amount)
         if known_word in guess.lower():
             return amount, guess
@@ -23,12 +28,4 @@ def crack(secret, known_word):
 
 def valid_call_sign(sign):
     """Two capital letters, a dash, then digits: RV-07."""
-    prefix, dash, number = sign.partition("-")
-    return len(prefix) == 2 and prefix.isalpha() and prefix.isupper() and dash == "-" and number.isdigit()
-
-
-if __name__ == "__main__":
-    secret = "Khoor Rxwsrvw 9. Vwrup duulyhv lq 3 vrov."
-    print(crack(secret, "storm"))
-    for sign in ["RV-07", "rv-07", "R7", "DR-x"]:
-        print(sign, valid_call_sign(sign))
+    return CALL_SIGN.fullmatch(sign) is not None
